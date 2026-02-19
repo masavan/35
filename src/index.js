@@ -1,4 +1,6 @@
 import './main.css';
+import './scss/main.scss'
+import {render} from "sass";
 //import './mas'
 
 const div = document.createElement('div');

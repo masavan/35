@@ -1,10 +1,10 @@
 *{
     margin: 0;
     padding: 0;
-    background: brown;
+    background: yellow;
 }
 .h2{
-    color:red;
+    color:green;
     font-weight:bold;
     background:blue;
 }

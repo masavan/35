@@ -3,10 +3,9 @@ const path = require('path');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 const { CleanWebpackPlugin } = require('clean-webpack-plugin')
 const CopyWebpackPlugin = require('copy-webpack-plugin');
-
 const TerserPlugin = require('terser-webpack-plugin');
 const CssMinimizerWebpackPlugin = require('css-minimizer-webpack-plugin');
-
+const BundleAnalyzerPlugin = require('webpack-bundle-analyzer').BundleAnalyzerPlugin;
 const MiniCssExtractPlugin = require('mini-css-extract-plugin');
 
 const optimization = () => ({
@@ -18,28 +17,58 @@ const optimization = () => ({
         new TerserPlugin()
     ]
 });
-
+const isDev = process.env.NODE_ENV === 'development';
 module.exports = {
+
+    target: isDev ? 'web' : 'browserslist',
+
     entry: './src/index.js',
     output: {
         path: path.resolve(__dirname, './dist'),
-        filename: './[name].[contenthash].js',
+        filename: isDev ? 'js/[name].js' : 'js/[name].[contenthash].js',
+        chunkFilename: isDev ? 'js/[name].chunk.js' : 'js/[name].[contenthash].chunk.js',
+        publicPath: '/',
     },
     module: {
         rules: [
             {
-                test: /\.s[ac]ss$/,
-            },
+            test: /\.css$/i,
+            use: [
+               isDev ? 'style-loader' :MiniCssExtractPlugin.loader,
+                'css-loader'
+            ]
+             },
             {
-                test: /\.css$/i,
+                test: /\.less$/i,
                 use: [
-                    MiniCssExtractPlugin.loader,
-                    'css-loader'
+                    isDev ? 'style-loader' :MiniCssExtractPlugin.loader,
+                    'css-loader',
+                    'less-loader'
                 ]
             },
             {
-                test: /\.ts$/i,
-                loader: 'ts-loader'
+                test: /\.s[ac]ss$/,
+                use: [
+                    isDev ? 'style-loader' :MiniCssExtractPlugin.loader,
+                    'css-loader',
+                    'sass-loader',
+                ]
+            },
+
+            {
+                test: /\.tsx?$/i,
+                loader: 'ts-loader',
+                exclude: /node_modules/,
+            },
+            {
+                test: /\.js$/i,
+                exclude: /node_modules/,
+                use: {
+                    loader: 'babel-loader',
+                    options: {
+                        presets: ['@babel/preset-env']
+                    },
+                }
             },
             {
                 test:  /\.(jpg|png|svg|jpeg|gif)$/,
@@ -56,14 +85,17 @@ module.exports = {
             }
         ]
     },
+    resolve: {
+        extensions: [ '.tsx', '.ts', '.js' ],
+    },
     plugins: [
         new HtmlWebpackPlugin({template: './src/index.html'}),
         new CleanWebpackPlugin(),
-        new MiniCssExtractPlugin({
-            filename: '[name].[contenthash].css'
-        }),
+        ...(isDev ? [] : [new MiniCssExtractPlugin({
+            filename: 'css/[name].[contenthash].css',
+        })]),
 
-        /* new CopyWebpackPlugin({
+                 /* new CopyWebpackPlugin({
              patterns: [
                  { from: 'src/images', to: 'images' }
              ],
@@ -74,8 +106,9 @@ module.exports = {
         static: {
             directory: path.join(__dirname, 'dist'),
         },
-        port: 3000,
+        port: 9000,
         open: true,
         hot: true,
+        historyApiFallback: true,//Якщо ти не можеш знайти запитаний файл, не видавай помилку, а просто віддай index.html
     }
 }
